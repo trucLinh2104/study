@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiểm tra xếp lớp HSK 1–6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exam-paper clear, encouraging
+   IDEA: a printed placement exam booklet with a red seal
+   PICTURE: the working test itself, section tabs as booklet tabs
+   COLOUR/TYPE: white paper, ink #1b1f2a, Chinese red #c8102e; Be Vietnam Pro + Noto Sans SC
+   LAYOUT: one calm column, max 760px, sticky section bar */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#14161c);--paper:light-dark(#fff,#1d2029);--ink:light-dark(#1b1f2a,#ece9e3);--mute:light-dark(#646a78,#9aa0ad);--line:light-dark(#e3ded6,#2e323d);--red:light-dark(#c8102e,#ff5a6e);--redbg:light-dark(#fbe9ec,#3a1d24);--ok:light-dark(#1d7a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Be Vietnam Pro","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.zh{font-family:"Noto Sans SC","Be Vietnam Pro",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 80px}
+h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0 0 .4em}
+button,input,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:10px 20px;border-radius:10px;border:1.5px solid var(--red);background:var(--red);color:#fff;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--red)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,.opt:focus-within{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--red);color:#fff;padding:32px 16px 72px}
+.top .in{max-width:760px;margin:0 auto;display:flex;gap:20px;align-items:center}
+.seal{flex:none;width:72px;height:72px;border:3px solid #fff;border-radius:12px;display:grid;place-items:center;font-size:34px;font-weight:600;transform:rotate(-6deg)}
+.top h1{font-size:clamp(26px,5vw,40px);font-weight:800}
+.top p{margin:0;opacity:.9}
+</style>
+<header class="top"><div class="in">
+  <div class="seal zh" aria-hidden="true">汉</div>
+  <div><h1>Kiểm tra xếp lớp tiếng Trung</h1><p>HSK 3.0 · Cấp 1 → Cấp 6 · Nghe – Đọc – Viết – Nói</p></div>
+</div></header>
+
+<style>
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,4vw,32px);margin-top:-48px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+.field{display:block;margin:14px 0}
+.field span{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.field input{width:100%;min-height:44px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:transparent;font-size:16px}
+.rules{margin:16px 0;padding-left:20px;color:var(--mute)}
+.rules li{margin:4px 0}
+.err{color:var(--red);font-size:14px;min-height:1.2em}
+</style>
+<main class="wrap">
+<section id="start" class="card">
+  <h2>Thông tin thí sinh</h2>
+  <label class="field"><span>Họ và tên *</span><input id="fName" autocomplete="name"></label>
+  <label class="field"><span>Số điện thoại hoặc email (để giáo viên liên hệ)</span><input id="fContact" autocomplete="email"></label>
+  <ul class="rules">
+    <li>Bài gồm 4 phần, mỗi phần đi từ HSK1 đến HSK6, độ khó tăng dần.</li>
+    <li>Câu nào không làm được thì để trống, không cần đoán bừa.</li>
+    <li>Thời gian gợi ý: Nghe ~25 phút · Đọc ~35 phút · Viết ~45 phút.</li>
+    <li>Phần Nghe: bấm nút loa để nghe, mỗi đoạn được nghe tối đa 2 lần. Hãy bật loa hoặc đeo tai nghe.</li>
+    <li>Phần Nói: phỏng vấn trực tiếp với giám khảo sau khi nộp bài.</li>
+  </ul>
+  <div class="err" id="startErr"></div>
+  <button class="btn" id="startBtn">Bắt đầu làm bài</button>
+</section>
+
+<style>
+#test{display:none}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;padding:12px 0;overflow-x:auto;margin-top:16px}
+.tab{flex:1 0 auto;min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);cursor:pointer;font-weight:600;font-size:15px}
+.tab small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.tab[aria-selected=true]{border-color:var(--red);background:var(--redbg);color:var(--red)}
+.sec{display:none}.sec.on{display:block}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:8px 0 4px}
+.sechead h2{font-size:clamp(24px,4vw,32px)}
+.timer{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lv{display:inline-block;margin:28px 0 8px;padding:2px 12px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:600}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:10px 0}
+.q .stem{font-size:18px;margin-bottom:10px}
+.q .num{color:var(--red);font-weight:800;margin-right:6px}
+.passage{background:var(--bg);border-radius:10px;padding:12px 14px;margin-bottom:10px;font-size:17px;line-height:1.8}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.col{flex-direction:column}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;font-size:17px}
+.opt input{accent-color:var(--red);width:18px;height:18px;flex:none}
+.opt:has(input:checked){border-color:var(--red);background:var(--redbg)}
+.opt b{color:var(--mute);font-weight:600}
+.play{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;margin-bottom:10px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+.play:disabled{opacity:.4;cursor:not-allowed}
+.play.busy{border-color:var(--red);color:var(--red)}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.tile{min-height:44px;padding:6px 14px;border-radius:8px;border:1.5px dashed var(--line);background:var(--bg);cursor:pointer;font-size:18px}
+.tile.used{opacity:.3}
+.built{min-height:52px;border-bottom:2px solid var(--ink);display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;font-size:18px}
+.built .tile{border-style:solid;background:var(--redbg)}
+.hint{color:var(--mute);font-size:14px}
+.q input.txt,.q textarea{width:100%;min-height:44px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:transparent;font-size:18px}
+.q textarea{min-height:130px;line-height:1.7;resize:vertical}
+.w1{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.w1 label{font-size:15px}
+@media(max-width:520px){.w1{grid-template-columns:1fr}}
+.cnt{text-align:right;font-size:13px;color:var(--mute)}
+.navrow{display:flex;justify-content:space-between;gap:10px;margin-top:24px;flex-wrap:wrap}
+table.sp{width:100%;border-collapse:collapse;font-size:16px}
+table.sp td,table.sp th{border-bottom:1px solid var(--line);padding:10px 6px;text-align:left;vertical-align:top}
+table.sp td:last-child{white-space:nowrap;color:var(--mute)}
+</style>
+<section id="test">
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+
+  <div class="sec" id="sec-L">
+    <div class="sechead"><h2>Phần 1 – Nghe <span class="zh">听力</span></h2><span class="timer" data-t></span></div>
+    <p class="hint">Bấm nút loa để nghe đoạn hội thoại/đoạn văn (tối đa 2 lần), rồi chọn đáp án đúng. Âm thanh dùng giọng đọc tiếng Trung của trình duyệt.</p>
+    <div id="Lbox"></div>
+  </div>
+
+  <div class="sec" id="sec-R">
+    <div class="sechead"><h2>Phần 2 – Đọc <span class="zh">阅读</span></h2><span class="timer" data-t></span></div>
+    <div id="Rbox"></div>
+  </div>
+
+  <div class="sec" id="sec-W">
+    <div class="sechead"><h2>Phần 3 – Viết <span class="zh">写作</span></h2><span class="timer" data-t></span></div>
+    <p class="hint">Gõ chữ Hán bằng bộ gõ tiếng Trung (Pinyin). Bài nào không làm được thì để trống.</p>
+    <div id="Wbox"></div>
+  </div>
+
+  <div class="sec" id="sec-S">
+    <div class="sechead"><h2>Phần 4 – Nói <span class="zh">口语</span></h2></div>
+    <div class="q">
+      <p style="margin-top:0">Phần Nói là <b>phỏng vấn trực tiếp với giám khảo</b> sau khi nộp bài. Giám khảo hỏi lần lượt từ S1. Bạn có thể xem trước câu hỏi:</p>
+      <table class="sp zh"><tbody id="Sbox"></tbody></table>
+    </div>
+  </div>
+
+  <div class="navrow">
+    <button class="btn ghost" id="prevBtn">← Phần trước</button>
+    <button class="btn ghost" id="nextBtn">Phần sau →</button>
+    <button class="btn" id="submitBtn">Nộp bài</button>
+  </div>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;padding:16px;z-index:20}
+.modal.on{display:grid}
+.modal .card{margin:0;max-width:440px;width:100%}
+</style>
+<div class="modal" id="confirm" role="dialog" aria-modal="true" aria-labelledby="cfT">
+  <div class="card">
+    <h3 id="cfT">Nộp bài?</h3>
+    <p id="cfMsg"></p>
+    <div class="navrow" style="margin-top:12px"><button class="btn ghost" id="cfNo">Làm tiếp</button><button class="btn" id="cfYes">Nộp bài</button></div>
+  </div>
+</div>
+
+<style>
+#result{display:none}
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.big div{border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.big b{display:block;font-size:clamp(26px,6vw,40px);color:var(--red);line-height:1.1}
+.big span{font-size:14px;color:var(--mute)}
+@media(max-width:520px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.res td,.res th{text-align:center!important}.res td:first-child,.res th:first-child{text-align:left!important}
+.pass{color:var(--ok);font-weight:600}.fail{color:var(--mute)}
+.status{margin:16px 0;padding:12px 14px;border-radius:10px;background:var(--bg)}
+.status.ok{color:var(--ok)}.status.bad{color:var(--red)}
+.scroll{overflow-x:auto}
+pre.dump{white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--bg);padding:12px;border-radius:10px;font-size:13px}
+</style>
+<section id="result" class="card" style="margin-top:24px">
+  <h2>Đã nộp bài</h2>
+  <p id="rWho" class="hint"></p>
+  <div class="big" id="rBig"></div>
+  <div class="scroll"><table class="sp res"><thead><tr><th>Kỹ năng</th><th>HSK1</th><th>HSK2</th><th>HSK3</th><th>HSK4</th><th>HSK5</th><th>HSK6</th></tr></thead><tbody id="rTable"></tbody></table></div>
+  <p class="hint">Nghe & Đọc: một cấp đạt khi đúng ≥ 2/3 câu. Viết HSK1–2 chấm tự động; Viết HSK3–6 và Nói do giáo viên chấm (thang 12 điểm, đạt ≥ 8). Đây là bài xếp lớp, không thay thế kỳ thi HSK chính thức.</p>
+  <div class="status" id="sendStatus">Đang gửi bài làm cho giáo viên…</div>
+  <div id="fallback" style="display:none">
+    <p>Bạn có thể sao chép bài làm và gửi cho giáo viên qua email <b id="fbMail"></b>:</p>
+    <div class="navrow" style="justify-content:flex-start"><button class="btn" id="copyBtn">Sao chép bài làm</button><button class="btn ghost" id="retryBtn">Thử gửi lại</button></div>
+    <pre class="dump" id="dump"></pre>
+  </div>
+</section>
+</main>
+
+<script>
+{
+/* ====== CẤU HÌNH GỬI MAIL ======
+   Cách 1 (đơn giản): điền email vào TEACHER_EMAIL. Lần nộp bài đầu tiên, FormSubmit sẽ gửi
+   1 email "Activate" tới địa chỉ này — bấm xác nhận một lần, các bài sau sẽ tự về hộp thư.
+   Cách 2 (ổn định hơn): lấy Access Key miễn phí tại web3forms.com (nhập email của bạn) và dán vào WEB3FORMS_KEY. */
+const TEACHER_EMAIL = "ltruc2125@gmail.com";
+const WEB3FORMS_KEY = "";
+
+const L=[
+{lv:1,q:"王明是哪国人？",o:["日本人","中国人","美国人"],a:1,s:"我叫王明，我是中国人。"},
+{lv:1,q:"男的几点去学校？",o:["八点","九点","十点"],a:0,s:"女：你几点去学校？|男：我八点去学校。"},
+{lv:1,q:"这本书多少钱？",o:["3块","13块","30块"],a:2,s:"这本书三十块钱。"},
+{lv:2,q:"女的为什么晚了？",o:["起床晚了","路上车多","下雨了"],a:1,s:"男：你怎么还没到？|女：路上车太多了，我可能要晚半个小时。"},
+{lv:2,q:"他们可能在哪儿？",o:["商店","医院","机场"],a:0,s:"女：这件衣服有点儿大，有小一点儿的吗？|男：有，你等一下。"},
+{lv:2,q:"说话人今年多大？",o:["22岁","25岁","28岁"],a:0,s:"我哥哥比我大三岁，他今年二十五岁。"},
+{lv:3,q:"女的周末要做什么？",o:["爬山","复习准备考试","上班"],a:1,s:"男：周末我们一起去爬山吧？|女：我也想去，可是我得准备下周一的考试。"},
+{lv:3,q:"说话人怎么去上海？",o:["坐飞机","开车","坐高铁"],a:2,s:"我本来打算坐飞机去上海，但是机票太贵了，所以最后决定坐高铁。"},
+{lv:3,q:"关于男的，可以知道什么？",o:["感冒好多了","还在医院","不想喝水"],a:0,s:"女：你的感冒好点儿了吗？|男：好多了，医生让我多喝水、多休息。"},
+{lv:4,q:"说话人为什么不换工作？",o:["工资很高","离家近、同事关系好","找不到新工作"],a:1,s:"这家公司虽然工资不算高，但是离家近，同事之间关系也很好，所以我一直没有换工作的打算。"},
+{lv:4,q:"女的认为方案哪里需要修改？",o:["预算","思路","时间安排"],a:0,s:"男：这次的方案你觉得怎么样？|女：整体思路没问题，不过预算部分还需要再仔细算一算。"},
+{lv:4,q:"这段话主要说明什么？",o:["水果不能吃","水果吃得越多越好","吃水果要适量"],a:2,s:"很多人以为多吃水果一定对身体好，其实水果含糖量较高，吃得太多反而不利于健康。"},
+{lv:5,q:"一些实体书店是怎么吸引顾客的？",o:["降低书价","增加文化活动和服务","开网店"],a:1,s:"随着网购的普及，不少实体书店经营困难。但也有一些书店通过举办讲座、提供咖啡和阅读空间，重新吸引了顾客。"},
+{lv:5,q:"男的为什么犹豫？",o:["担心出差多，照顾不了家","待遇不好","公司太远"],a:0,s:"女：听说你被那家公司录取了，恭喜啊！|男：谢谢，不过我还在犹豫。那边的待遇虽然好，可得经常出差，我怕照顾不了家里。"},
+{lv:5,q:"“过度自信”指的是什么？",o:["不敢做决定","太相信别人","高估自己的判断能力"],a:2,s:"心理学研究发现，人在做决定时往往高估自己的判断能力，这种现象被称为“过度自信”。"},
+{lv:6,q:"根据这段话，“断舍离”的核心是什么？",o:["少买东西","重新审视人与物的关系","把旧东西卖掉"],a:1,s:"所谓“断舍离”，并不是简单地扔东西，而是通过整理物品，重新审视自己与物品之间的关系，从而让生活回归简单。"},
+{lv:6,q:"关于裁员，可以知道什么？",o:["尚未确定","已经开始了","年底前结束"],a:0,s:"男：你们公司最近裁员的传言是真的吗？|女：目前还只是传言，不过管理层确实在讨论调整组织结构，具体方案年底才会公布。"},
+{lv:6,q:"说话人对压力的态度是？",o:["压力完全有害","压力越大越好","要辩证地看待压力"],a:2,s:"有研究指出，适度的压力能够激发人的潜能，提高工作效率；然而长期处于高压状态，则会损害身心健康。"}
+];
+const R=[
+{lv:1,q:"我___喝茶。",o:["是","喜欢","个"],a:1},
+{lv:1,q:"他有两___猫。",o:["只","本","口"],a:0},
+{lv:1,t:"tf",q:"读句子，判断对错：",p:"我妈妈是医生，她在医院工作。",q2:"→ 妈妈在学校工作。",o:["对","错"],a:1},
+{lv:2,q:"外面下雨了，你___带伞吧。",o:["还是","但是","因为"],a:0},
+{lv:2,q:"你去___北京吗？",o:["过","着","的"],a:0},
+{lv:2,p:"小李每天早上六点起床，跑步半个小时，然后吃早饭。他觉得运动让他身体更好。",q:"问：小李每天早上做什么运动？",o:["游泳","跑步","打篮球"],a:1},
+{lv:3,q:"只要你努力，___一定能成功。",o:["就","才","都"],a:0},
+{lv:3,t:"order",q:"Sắp xếp thành câu đúng (bấm lần lượt các mảnh):",tiles:["把","请你","门","关上"],a:"②①③④"},
+{lv:3,p:"我的邻居张阿姨今年六十岁了，退休以后她开始学习画画。虽然刚开始画得不太好，但是她每天都坚持练习。现在，她的画已经在社区展览中展出了。",q:"问：关于张阿姨，下面哪个正确？",o:["她是画家","她还没退休","她退休后坚持学画画"],a:2},
+{lv:4,q:"他的汉语说得很流利，___他只学了一年。",o:["尽管","难道","何况"],a:0},
+{lv:4,q:"这次比赛，他___没有获得第一名，但表现已经很出色了。",o:["即使","虽然","无论"],a:1},
+{lv:4,p:"研究表明，成年人每天需要七到八个小时的睡眠。长期睡眠不足不仅会使人注意力下降，还会增加患病的风险。因此，专家建议人们养成规律的作息习惯，睡前尽量少看手机。",q:"问：专家建议什么？",o:["多看手机","每天睡十个小时","作息规律，睡前少看手机"],a:2},
+{lv:5,q:"面对困难，我们不应该___，而应该积极寻找解决办法。",o:["逃避","鼓励","坚持"],a:0},
+{lv:5,q:"哪句话没有语病？",col:1,o:["通过这次活动，使我认识到团结的重要性。","这次活动让我认识到了团结的重要性。","我们要提高和发展环境保护的意识。"],a:1},
+{lv:5,p:"有一位年轻人向一位禅师请教如何才能成功。禅师让他把一个空杯子倒满水，水满了，禅师又继续往里倒，水溢了出来。禅师说：“你的心就像这个杯子，装满了自己的想法，别人的话又怎么能进得去呢？”",q:"问：这个故事主要告诉我们什么？",col:1,o:["倒水要小心","成功需要运气","要保持虚心，才能学到新东西"],a:2},
+{lv:6,q:"这家老字号凭借___的手艺和诚信经营，在激烈的市场竞争中站稳了脚跟。",o:["精湛","精彩","精确"],a:0},
+{lv:6,q:"他做事总是“半途而废”，所以很难取得成就。“半途而废”的意思是：",col:1,o:["走路走到一半","事情没做完就放弃","做事很慢"],a:1},
+{lv:6,p:"近年来，“共享经济”迅速发展，共享单车、共享充电宝等走进了人们的日常生活。它提高了资源利用率，为人们提供了便利。但与此同时，乱停乱放、押金难退等问题也随之而来，这需要政府、企业和用户共同努力，建立健全相应的规范。",q:"问：作者对共享经济的态度是？",col:1,o:["肯定其价值，同时指出需要规范的问题","完全否定","认为应该取消"],a:0}
+];
+const W=[
+{id:"W1",lv:1,t:"pin",q:"Viết chữ Hán cho phiên âm sau:",items:[["nǐ hǎo","你好"],["xièxie","谢谢"],["péngyou","朋友"]]},
+{id:"W2",lv:2,t:"line",q:"Sắp xếp thành câu hoàn chỉnh:",p:"电影 / 我 / 看了 / 昨天 / 一个",ok:["我昨天看了一个电影","昨天我看了一个电影"]},
+{id:"W3",lv:3,t:"two",q:"Dùng cấu trúc cho sẵn, viết mỗi cấu trúc 1 câu:",labels:["a) 因为……所以……","b) 把字句（把……）"]},
+{id:"W4",lv:4,t:"two",q:"Dùng mỗi từ sau đặt 1 câu (≥ 10 chữ):",labels:["a) 尽管","b) 终于"]},
+{id:"W5",lv:5,t:"essay",q:"Dùng tất cả các từ sau viết một đoạn văn khoảng 80 chữ:",p:"毕业、压力、选择、未来、坚持",target:"~80 chữ"},
+{id:"W6",lv:6,t:"essay",q:"Đọc đoạn văn sau rồi tóm tắt lại bằng lời của mình trong khoảng 80–100 chữ:",p:"有一个年轻人，大学毕业后进入一家公司做销售。刚开始，他业绩很差，几次想要放弃。一位老同事告诉他：“客户买的不只是产品，更是对你的信任。”从那以后，他不再急于推销，而是认真倾听客户的需求，真诚地帮他们解决问题，哪怕有时生意做不成。慢慢地，越来越多的客户主动找他，还把朋友介绍给他。三年后，他成为公司业绩最好的销售员。当别人向他请教成功的秘诀时，他只说了两个字：“真诚。”",target:"80–100 chữ"}
+];
+const S=[["HSK1","S1","你叫什么名字？你是哪国人？你家有几口人？","30 giây"],["HSK2","S2","你周末常常做什么？你喜欢吃什么？为什么？","45 giây"],["HSK3","S3","请介绍一下你的一个好朋友。","1 phút"],["HSK4","S4","你觉得网上购物有哪些好处和坏处？","1–2 phút"],["HSK5","S5","如果可以选择，你愿意在大城市还是小城市生活？为什么？","2 phút"],["HSK6","S6","你怎么看待“学历越高，就业越好”这一说法？","2 phút"]];
+
+const AB="ABC",CIR="①②③④";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="hsk-placement-v1";
+let st={name:"",contact:"",started:0,ans:{},order:[],w:{},plays:{},sec:0,secTime:[0,0,0,0],done:false};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&!s.done)st=Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+/* ---------- render ---------- */
+const lvTag=(arr,i)=>(i===0||arr[i-1].lv!==arr[i].lv)?`<div class="lv">HSK ${arr[i].lv}</div>`:"";
+const opts=(name,o,col)=>`<div class="opts${col?" col":""}">`+o.map((t,j)=>`<label class="opt"><input type="radio" name="${name}" value="${j}"><b>${o.length===2?"":AB[j]+"."}</b><span class="zh">${esc(t)}</span></label>`).join("")+`</div>`;
+$("Lbox").innerHTML=L.map((x,i)=>lvTag(L,i)+`<div class="q"><button class="play" data-play="${i}" type="button">▶ Nghe đoạn ${i+1} <span data-pc="${i}"></span></button><div class="stem zh"><span class="num">${i+1}.</span>${esc(x.q)}</div>${opts("L"+i,x.o)}</div>`).join("");
+$("Rbox").innerHTML=R.map((x,i)=>{
+  let b=`<div class="q">`;
+  if(x.p&&x.t!=="tf")b+=`<div class="passage zh">${esc(x.p)}</div>`;
+  b+=`<div class="stem zh"><span class="num">${i+1}.</span>${esc(x.q)}${x.t==="tf"?`<div class="passage zh" style="margin-top:8px">「${esc(x.p)}」${esc(x.q2)}</div>`:""}</div>`;
+  if(x.t==="order")b+=`<div class="tiles zh" id="tiles">${x.tiles.map((t,j)=>`<button type="button" class="tile" data-tile="${j}">${CIR[j]} ${esc(t)}</button>`).join("")}</div><div class="built zh" id="built"></div><button type="button" class="btn ghost" id="clrOrder" style="margin-top:8px;min-height:36px;padding:4px 14px">Xóa sắp xếp lại</button>`;
+  else b+=opts("R"+i,x.o,x.col);
+  return lvTag(R,i)+b+`</div>`}).join("");
+$("Wbox").innerHTML=W.map((x,i)=>{
+  let b=`<div class="lv">HSK ${x.lv}</div><div class="q"><div class="stem"><span class="num">${x.id}.</span>${esc(x.q)}</div>`;
+  if(x.p)b+=`<div class="passage zh">${esc(x.p)}</div>`;
+  if(x.t==="pin")b+=`<div class="w1">`+x.items.map((it,j)=>`<label>${String.fromCharCode(97+j)}) ${esc(it[0])}<input class="txt zh" data-w="${x.id}_${j}"></label>`).join("")+`</div>`;
+  if(x.t==="line")b+=`<input class="txt zh" data-w="${x.id}" placeholder="→ Viết câu hoàn chỉnh">`;
+  if(x.t==="two")b+=x.labels.map((l,j)=>`<label class="field"><span class="zh">${esc(l)}</span><input class="txt zh" data-w="${x.id}_${j}"></label>`).join("");
+  if(x.t==="essay")b+=`<textarea class="zh" data-w="${x.id}" data-count></textarea><div class="cnt" data-cnt="${x.id}">0 chữ Hán · mục tiêu ${x.target}</div>`;
+  return b+`</div>`}).join("");
+$("Sbox").innerHTML=S.map(r=>`<tr><td><b>${r[1]}</b> <span class="hint">${r[0]}</span></td><td>${esc(r[2])}</td><td>${r[3]}</td></tr>`).join("");
+const SECS=[["L","Nghe","18 câu"],["R","Đọc","18 câu"],["W","Viết","6 bài"],["S","Nói","trực tiếp"]];
+$("tabs").innerHTML=SECS.map((s,i)=>`<button class="tab" role="tab" data-sec="${i}">${i+1}. ${s[1]}<small>${s[2]}</small></button>`).join("");
+
+/* ---------- restore answers ---------- */
+const hanCount=s=>(s.match(/[㐀-鿿]/g)||[]).length;
+function restore(){
+  for(const k in st.ans){const el=document.querySelector(`input[name="${k}"][value="${st.ans[k]}"]`);if(el)el.checked=true}
+  document.querySelectorAll("[data-w]").forEach(el=>{el.value=st.w[el.dataset.w]||"";if(el.dataset.count!==undefined)updCnt(el)});
+  drawOrder();L.forEach((_,i)=>updPlay(i));
+}
+const updCnt=el=>{document.querySelector(`[data-cnt="${el.dataset.w}"]`).textContent=hanCount(el.value)+" chữ Hán · mục tiêu "+W.find(x=>x.id===el.dataset.w).target};
+function drawOrder(){
+  const x=R.find(r=>r.t==="order");
+  $("built").innerHTML=st.order.length?st.order.map(j=>`<span class="tile">${esc(x.tiles[j])}</span>`).join(""):`<span class="hint">Bấm các mảnh ở trên theo đúng thứ tự…</span>`;
+  document.querySelectorAll("[data-tile]").forEach(b=>b.classList.toggle("used",st.order.includes(+b.dataset.tile)));
+}
+document.addEventListener("change",e=>{const t=e.target;if(t.type==="radio"){st.ans[t.name]=+t.value;save()}});
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset.w){st.w[t.dataset.w]=t.value;if(t.dataset.count!==undefined)updCnt(t);save()}});
+document.addEventListener("click",e=>{
+  const tile=e.target.closest("[data-tile]");
+  if(tile){const j=+tile.dataset.tile;if(!st.order.includes(j)){st.order.push(j);drawOrder();save()}}
+  if(e.target.id==="clrOrder"){st.order=[];drawOrder();save()}
+  const p=e.target.closest("[data-play]");if(p)play(+p.dataset.play,p);
+  const tb=e.target.closest("[data-sec]");if(tb)go(+tb.dataset.sec);
+});
+
+/* ---------- listening via speech synthesis ---------- */
+let voice=null,playing=false;
+const pickVoice=()=>{const v=speechSynthesis.getVoices();voice=v.find(x=>/zh[-_]CN/i.test(x.lang))||v.find(x=>/^zh/i.test(x.lang))||null};
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function updPlay(i){const n=st.plays[i]||0;const b=document.querySelector(`[data-play="${i}"]`);document.querySelector(`[data-pc="${i}"]`).textContent=`(còn ${2-n} lượt)`;b.disabled=n>=2||playing}
+function play(i,btn){
+  if(!("speechSynthesis" in window)){alertBox("Trình duyệt này không hỗ trợ phát giọng đọc. Hãy dùng Chrome, Edge hoặc Safari bản mới.");return}
+  if(playing||(st.plays[i]||0)>=2)return;
+  st.plays[i]=(st.plays[i]||0)+1;save();playing=true;btn.classList.add("busy");
+  document.querySelectorAll("[data-play]").forEach(b=>b.disabled=true);
+  const parts=L[i].s.split("|"),rate=L[i].lv<=3?0.75:0.95;
+  speechSynthesis.cancel();
+  parts.forEach((t,k)=>{const m=t.match(/^(男|女)：/);const u=new SpeechSynthesisUtterance(m?t.slice(2):t);
+    u.lang="zh-CN";if(voice)u.voice=voice;u.rate=rate;u.pitch=m?(m[1]==="男"?0.7:1.25):1;
+    if(k===parts.length-1){u.onend=u.onerror=()=>{playing=false;btn.classList.remove("busy");L.forEach((_,j)=>updPlay(j))}}
+    speechSynthesis.speak(u)});
+}
+function alertBox(msg){$("cfT").textContent="Lưu ý";$("cfMsg").textContent=msg;$("cfYes").style.display="none";$("cfNo").textContent="Đóng";$("confirm").classList.add("on")}
+
+/* ---------- navigation & timers ---------- */
+let tick=null,lastT=Date.now();
+function go(i){
+  st.sec=Math.max(0,Math.min(3,i));save();
+  document.querySelectorAll(".sec").forEach((s,k)=>s.classList.toggle("on",k===st.sec));
+  document.querySelectorAll(".tab").forEach((t,k)=>t.setAttribute("aria-selected",k===st.sec));
+  $("prevBtn").disabled=st.sec===0;$("nextBtn").disabled=st.sec===3;
+  window.scrollTo({top:$("test").offsetTop-8});
+}
+const fmt=s=>`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+function startTimer(){lastT=Date.now();tick=setInterval(()=>{const n=Date.now();st.secTime[st.sec]+=Math.round((n-lastT)/1000);lastT=n;
+  const el=document.querySelector(".sec.on [data-t]");if(el)el.textContent="Thời gian phần này: "+fmt(st.secTime[st.sec]);if(st.secTime[st.sec]%10===0)save()},1000)}
+$("prevBtn").onclick=()=>go(st.sec-1);$("nextBtn").onclick=()=>go(st.sec+1);
+
+function begin(){$("start").style.display="none";$("test").style.display="block";restore();go(st.sec);startTimer()}
+$("startBtn").onclick=()=>{const n=$("fName").value.trim();if(!n){$("startErr").textContent="Vui lòng nhập họ tên.";return}
+  st.name=n;st.contact=$("fContact").value.trim();if(!st.started)st.started=Date.now();save();begin()};
+if(st.started){$("fName").value=st.name;$("fContact").value=st.contact;$("startBtn").textContent="Tiếp tục bài đang làm"}
+
+/* ---------- grading ---------- */
+const norm=s=>(s||"").replace(/[\s。，,.！!？?、：:；;“”"'‘’（）()]/g,"");
+function levelOf(pass){let lv=0;for(let i=0;i<6;i++){if(pass[i])lv=i+1;else if(i<5&&pass[i+1])continue;else break}return lv}
+function grade(){
+  const Lc=[0,0,0,0,0,0],Rc=[0,0,0,0,0,0];
+  L.forEach((x,i)=>{if(st.ans["L"+i]===x.a)Lc[x.lv-1]++});
+  R.forEach((x,i)=>{const ok=x.t==="order"?st.order.map(j=>CIR[j]).join("")===x.a:st.ans["R"+i]===x.a;if(ok)Rc[x.lv-1]++});
+  const w1=W[0].items.filter((it,j)=>norm(st.w["W1_"+j])===it[1]).length;
+  const w2=W[1].ok.includes(norm(st.w.W2));
+  return{Lc,Rc,w1,w2,Ll:levelOf(Lc.map(c=>c>=2)),Rl:levelOf(Rc.map(c=>c>=2))};
+}
+
+/* ---------- report text for email ---------- */
+function report(g){
+  const line="—".repeat(34),mins=s=>Math.round(s/60)+" phút";
+  let t=`KẾT QUẢ KIỂM TRA XẾP LỚP HSK 1–6\n${line}\nHọ tên: ${st.name}\nLiên hệ: ${st.contact||"(không ghi)"}\nNộp lúc: ${new Date().toLocaleString("vi-VN")}\nThời gian: Nghe ${mins(st.secTime[0])} · Đọc ${mins(st.secTime[1])} · Viết ${mins(st.secTime[2])}\n\n`;
+  t+=`TÓM TẮT\nNghe: HSK ${g.Ll||"0 (chưa đạt HSK1)"}   (số câu đúng/cấp: ${g.Lc.join(" · ")})\nĐọc:  HSK ${g.Rl||"0 (chưa đạt HSK1)"}   (số câu đúng/cấp: ${g.Rc.join(" · ")})\nViết: W1 ${g.w1}/3 (${g.w1>=2?"ĐẠT":"chưa đạt"}) · W2 ${g.w2?"ĐÚNG":"SAI"} · W3–W6 chờ giáo viên chấm (thang 12, đạt ≥ 8)\nNói:  phỏng vấn trực tiếp\n\n`;
+  t+=`PHẦN 1 – NGHE\n`;L.forEach((x,i)=>{const a=st.ans["L"+i];t+=`${i+1}. [HSK${x.lv}] ${x.q}  Chọn: ${a===undefined?"(bỏ trống)":AB[a]+". "+x.o[a]}  →  ${a===x.a?"ĐÚNG":"SAI (đáp án "+AB[x.a]+")"}  · nghe ${st.plays[i]||0} lần\n`});
+  t+=`\nPHẦN 2 – ĐỌC\n`;R.forEach((x,i)=>{let a,ok,key;
+    if(x.t==="order"){a=st.order.length?st.order.map(j=>CIR[j]).join("")+" ("+st.order.map(j=>x.tiles[j]).join("")+")":"(bỏ trống)";ok=st.order.map(j=>CIR[j]).join("")===x.a;key=x.a+" (请你把门关上)"}
+    else{const v=st.ans["R"+i];a=v===undefined?"(bỏ trống)":(x.o.length===2?"":AB[v]+". ")+x.o[v];ok=v===x.a;key=(x.o.length===2?"":AB[x.a]+". ")+x.o[x.a]}
+    t+=`${i+1}. [HSK${x.lv}] ${x.q}${x.q2?" "+x.q2:""}  Chọn: ${a}  →  ${ok?"ĐÚNG":"SAI (đáp án "+key+")"}\n`});
+  t+=`\nPHẦN 3 – VIẾT\n`;
+  W[0].items.forEach((it,j)=>{const v=st.w["W1_"+j]||"";t+=`W1${String.fromCharCode(97+j)}) ${it[0]} → ${v||"(trống)"}  ${norm(v)===it[1]?"ĐÚNG":"SAI (đáp án "+it[1]+")"}\n`});
+  t+=`W2 → ${st.w.W2||"(trống)"}  ${g.w2?"ĐÚNG":"SAI (đáp án 我昨天看了一个电影。)"}\n`;
+  W.slice(2).forEach(x=>{t+=`\n${x.id} [HSK${x.lv}] ${x.q}${x.p&&x.t!=="essay"?" "+x.p:""}\n`;
+    if(x.t==="two")x.labels.forEach((l,j)=>{t+=`  ${l}: ${st.w[x.id+"_"+j]||"(trống)"}\n`});
+    else{const v=st.w[x.id]||"";t+=`  (${hanCount(v)} chữ Hán)\n  ${v||"(trống)"}\n`}});
+  t+=`\nĐiểm Viết W3–W6 (giáo viên điền): W3 __/12 · W4 __/12 · W5 __/12 · W6 __/12\nĐiểm Nói (giáo viên điền): S1 __ · S2 __ · S3 __/12 · S4 __/12 · S5 __/12 · S6 __/12\n`;
+  return t;
+}
+
+/* ---------- submit ---------- */
+function unanswered(){let n=0;L.forEach((_,i)=>{if(st.ans["L"+i]===undefined)n++});R.forEach((x,i)=>{if(x.t==="order"?!st.order.length:st.ans["R"+i]===undefined)n++});return n}
+$("submitBtn").onclick=()=>{const n=unanswered();$("cfT").textContent="Nộp bài?";$("cfYes").style.display="";$("cfNo").textContent="Làm tiếp";
+  $("cfMsg").textContent=n?`Bạn còn ${n} câu Nghe/Đọc để trống. Câu không làm được có thể để trống. Sau khi nộp sẽ không sửa được nữa.`:"Sau khi nộp sẽ không sửa được nữa.";$("confirm").classList.add("on")};
+$("cfNo").onclick=()=>$("confirm").classList.remove("on");
+let REPORT="",G=null;
+$("cfYes").onclick=()=>{$("confirm").classList.remove("on");clearInterval(tick);window.speechSynthesis&&speechSynthesis.cancel();
+  G=grade();REPORT=report(G);st.done=true;save();showResult();send()};
+
+function showResult(){
+  $("test").style.display="none";$("result").style.display="block";
+  $("rWho").textContent=`${st.name} · ${new Date().toLocaleString("vi-VN")}`;
+  const v=n=>n?"HSK "+n:"—";
+  $("rBig").innerHTML=`<div><b>${v(G.Ll)}</b><span>Nghe</span></div><div><b>${v(G.Rl)}</b><span>Đọc</span></div><div><b style="font-size:20px">Chờ chấm</b><span>Viết</span></div><div><b style="font-size:20px">Trực tiếp</b><span>Nói</span></div>`;
+  const row=(n,c)=>`<tr><td>${n}</td>${c.map(x=>`<td class="${x>=2?"pass":"fail"}">${x}/3</td>`).join("")}</tr>`;
+  $("rTable").innerHTML=row("Nghe",G.Lc)+row("Đọc",G.Rc)+`<tr><td>Viết</td><td class="${G.w1>=2?"pass":"fail"}">${G.w1}/3</td><td class="${G.w2?"pass":"fail"}">${G.w2?"Đạt":"Chưa"}</td><td colspan="4" class="fail">GV chấm</td></tr>`;
+  window.scrollTo({top:0});
+}
+async function send(){
+  const st_=$("sendStatus");st_.className="status";st_.textContent="Đang gửi bài làm cho giáo viên…";$("fallback").style.display="none";
+  const subject=`[HSK xếp lớp] ${st.name} – Nghe ${G.Ll} · Đọc ${G.Rl}`;
+  try{
+    let r;
+    if(WEB3FORMS_KEY){r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:WEB3FORMS_KEY,subject,from_name:"Bài kiểm tra HSK",name:st.name,contact:st.contact,message:REPORT})})}
+    else{if(/YOUR_EMAIL/.test(TEACHER_EMAIL))throw new Error("cfg");
+      r=await fetch("https://formsubmit.co/ajax/"+encodeURIComponent(TEACHER_EMAIL),{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:subject,_template:"box",_captcha:"false","Họ tên":st.name,"Liên hệ":st.contact,"Bài làm":REPORT})})}
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.success===false||j.success==="false")throw new Error(j.message||r.status);
+    st_.className="status ok";st_.textContent="✓ Đã gửi bài làm và kết quả cho giáo viên. Bạn có thể đóng trang này.";
+    try{localStorage.removeItem(KEY)}catch(e){}
+  }catch(e){
+    st_.className="status bad";st_.textContent="Chưa gửi được bài tự động"+(e.message==="cfg"?" (trang chưa được cấu hình email nhận bài).":". Vui lòng kiểm tra mạng và thử lại.");
+    $("fbMail").textContent=WEB3FORMS_KEY?"của giáo viên":TEACHER_EMAIL;$("dump").textContent=REPORT;$("fallback").style.display="block";
+  }
+}
+$("retryBtn").onclick=send;
+$("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(REPORT);$("copyBtn").textContent="Đã sao chép ✓"}catch(e){const s=getSelection(),rg=document.createRange();rg.selectNodeContents($("dump"));s.removeAllRanges();s.addRange(rg);$("copyBtn").textContent="Đã chọn – nhấn Ctrl+C"}};
+}
+</script>
+</body>
+</html>
