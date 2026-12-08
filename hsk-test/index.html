@@ -192,6 +192,8 @@ pre.dump{white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--bg
    Cách 2 (ổn định hơn): lấy Access Key miễn phí tại web3forms.com (nhập email của bạn) và dán vào WEB3FORMS_KEY. */
 const TEACHER_EMAIL = "ltruc2125@gmail.com";
 const WEB3FORMS_KEY = "";
+/* Cách 3 (khuyên dùng nếu máy bị phần mềm diệt virus chặn FormSubmit): dán URL Web App của Google Apps Script vào đây. */
+const GAS_URL = "https://script.google.com/macros/s/AKfycbz5st_6yeX3y7rOXFH5mlZXFb4q4Ls9ocYgrb7XNkJ3fpwLVCSxk478cBel59Se1a4MNA/exec";
 
 const L=[
 {lv:1,q:"王明是哪国人？",o:["日本人","中国人","美国人"],a:1,s:"我叫王明，我是中国人。"},
@@ -390,7 +392,8 @@ async function send(){
   const subject=`[HSK xếp lớp] ${st.name} – Nghe ${G.Ll} · Đọc ${G.Rl}`;
   try{
     let r;
-    if(WEB3FORMS_KEY){r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:WEB3FORMS_KEY,subject,from_name:"Bài kiểm tra HSK",name:st.name,contact:st.contact,message:REPORT})})}
+    if(GAS_URL){r=await fetch(GAS_URL,{method:"POST",body:JSON.stringify({subject,name:st.name,contact:st.contact,message:REPORT})})}
+    else if(WEB3FORMS_KEY){r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:WEB3FORMS_KEY,subject,from_name:"Bài kiểm tra HSK",name:st.name,contact:st.contact,message:REPORT})})}
     else{if(/YOUR_EMAIL/.test(TEACHER_EMAIL))throw new Error("cfg");
       r=await fetch("https://formsubmit.co/ajax/"+encodeURIComponent(TEACHER_EMAIL),{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:subject,_template:"box",_captcha:"false","Họ tên":st.name,"Liên hệ":st.contact,"Bài làm":REPORT})})}
     const j=await r.json().catch(()=>({}));
@@ -399,7 +402,7 @@ async function send(){
     try{localStorage.removeItem(KEY)}catch(e){}
   }catch(e){
     st_.className="status bad";st_.textContent="Chưa gửi được bài tự động"+(e.message==="cfg"?" (trang chưa được cấu hình email nhận bài).":". Vui lòng kiểm tra mạng và thử lại.");
-    $("fbMail").textContent=WEB3FORMS_KEY?"của giáo viên":TEACHER_EMAIL;$("dump").textContent=REPORT;$("fallback").style.display="block";
+    $("fbMail").textContent=TEACHER_EMAIL;$("dump").textContent=REPORT;$("fallback").style.display="block";
   }
 }
 $("retryBtn").onclick=send;
