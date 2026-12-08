@@ -60,7 +60,7 @@ button,input,textarea{font:inherit;color:inherit}
     <li>Câu nào không làm được thì để trống, không cần đoán bừa.</li>
     <li>Thời gian gợi ý: Nghe ~25 phút · Đọc ~35 phút · Viết ~45 phút.</li>
     <li>Phần Nghe: bấm nút loa để nghe, mỗi đoạn được nghe tối đa 2 lần. Hãy bật loa hoặc đeo tai nghe.</li>
-    <li>Phần Nói: phỏng vấn trực tiếp với giám khảo sau khi nộp bài.</li>
+    <li>Phần Nói: ghi âm câu trả lời cho từng câu hỏi S1–S6 (cần cho phép dùng micro). File ghi âm được gửi cho giáo viên cùng bài làm.</li>
   </ul>
   <div class="err" id="startErr"></div>
   <button class="btn" id="startBtn">Bắt đầu làm bài</button>
@@ -129,10 +129,8 @@ table.sp td:last-child{white-space:nowrap;color:var(--mute)}
 
   <div class="sec" id="sec-S">
     <div class="sechead"><h2>Phần 4 – Nói <span class="zh">口语</span></h2></div>
-    <div class="q">
-      <p style="margin-top:0">Phần Nói là <b>phỏng vấn trực tiếp với giám khảo</b> sau khi nộp bài. Giám khảo hỏi lần lượt từ S1. Bạn có thể xem trước câu hỏi:</p>
-      <table class="sp zh"><tbody id="Sbox"></tbody></table>
-    </div>
+    <p class="hint">Bấm “Ghi âm”, cho phép dùng micro, nói câu trả lời rồi bấm “Dừng”. Có thể nghe lại và ghi lại nhiều lần; bản cuối cùng sẽ được gửi. Câu nào không làm được thì bỏ qua. Đừng tải lại hay đóng trang trước khi nộp, vì bản ghi âm chưa được lưu lại.</p>
+    <div id="Sbox"></div>
   </div>
 
   <div class="navrow">
@@ -167,6 +165,11 @@ table.sp td:last-child{white-space:nowrap;color:var(--mute)}
 .status{margin:16px 0;padding:12px 14px;border-radius:10px;background:var(--bg)}
 .status.ok{color:var(--ok)}.status.bad{color:var(--red)}
 .scroll{overflow-x:auto}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.recrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.recrow audio{max-width:100%;height:44px}
+.rt{font-variant-numeric:tabular-nums;color:var(--red);font-weight:600}
+.btn.stop{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 pre.dump{white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--bg);padding:12px;border-radius:10px;font-size:13px}
 </style>
 <section id="result" class="card" style="margin-top:24px">
@@ -179,6 +182,7 @@ pre.dump{white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--bg
   <div id="fallback" style="display:none">
     <p>Bạn có thể sao chép bài làm và gửi cho giáo viên qua email <b id="fbMail"></b>:</p>
     <div class="navrow" style="justify-content:flex-start"><button class="btn" id="copyBtn">Sao chép bài làm</button><button class="btn ghost" id="retryBtn">Thử gửi lại</button></div>
+    <div id="audioLinks" class="navrow" style="justify-content:flex-start"></div>
     <pre class="dump" id="dump"></pre>
   </div>
 </section>
@@ -272,8 +276,8 @@ $("Wbox").innerHTML=W.map((x,i)=>{
   if(x.t==="two")b+=x.labels.map((l,j)=>`<label class="field"><span class="zh">${esc(l)}</span><input class="txt zh" data-w="${x.id}_${j}"></label>`).join("");
   if(x.t==="essay")b+=`<textarea class="zh" data-w="${x.id}" data-count></textarea><div class="cnt" data-cnt="${x.id}">0 chữ Hán · mục tiêu ${x.target}</div>`;
   return b+`</div>`}).join("");
-$("Sbox").innerHTML=S.map(r=>`<tr><td><b>${r[1]}</b> <span class="hint">${r[0]}</span></td><td>${esc(r[2])}</td><td>${r[3]}</td></tr>`).join("");
-const SECS=[["L","Nghe","18 câu"],["R","Đọc","18 câu"],["W","Viết","6 bài"],["S","Nói","trực tiếp"]];
+$("Sbox").innerHTML=S.map((r,i)=>`<div class="q"><div class="hint">${r[0]} · Thời gian gợi ý: ${r[3]}</div><div class="stem zh"><span class="num">${r[1]}.</span>${esc(r[2])}</div><div class="recrow" data-rc="${i}"></div></div>`).join("");
+const SECS=[["L","Nghe","18 câu"],["R","Đọc","18 câu"],["W","Viết","6 bài"],["S","Nói","6 câu ghi âm"]];
 $("tabs").innerHTML=SECS.map((s,i)=>`<button class="tab" role="tab" data-sec="${i}">${i+1}. ${s[1]}<small>${s[2]}</small></button>`).join("");
 
 /* ---------- restore answers ---------- */
@@ -318,9 +322,52 @@ function play(i,btn){
 }
 function alertBox(msg){$("cfT").textContent="Lưu ý";$("cfMsg").textContent=msg;$("cfYes").style.display="none";$("cfNo").textContent="Đóng";$("confirm").classList.add("on")}
 
+/* ---------- speaking: recording ---------- */
+const recs={};let rec=null,starting=false;
+const maxSec=[60,90,120,180,180,180];
+const mimePick=()=>{if(!window.MediaRecorder)return"";for(const m of["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"])if(MediaRecorder.isTypeSupported(m))return m;return""};
+const extOf=m=>/mp4/.test(m)?"m4a":/ogg/.test(m)?"ogg":"webm";
+const slug=()=>(st.name||"hocvien").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"")||"hocvien";
+const audName=i=>`S${+i+1}_${slug()}.${extOf(recs[i].mime)}`;
+const fmtS=s=>`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+function drawAll(){
+  S.forEach((_,i)=>{const r=recs[i],box=document.querySelector(`[data-rc="${i}"]`);
+    box.innerHTML=(rec&&rec.i===i)?`<button class="btn stop" data-stop="${i}" type="button">■ Dừng</button><span class="rt" id="rt${i}">● 00:00 / ${fmtS(maxSec[i])}</span>`
+      :r?`<audio controls src="${r.url}"></audio><button class="btn ghost" data-rec="${i}" type="button">Ghi lại</button><span class="hint">${fmtS(r.dur)}</span>`
+      :`<button class="btn" data-rec="${i}" type="button">● Ghi âm</button>`});
+  document.querySelectorAll("[data-rec]").forEach(b=>b.disabled=!!rec||starting);
+}
+async function startRec(i){
+  if(rec||starting)return;
+  if(!navigator.mediaDevices||!window.MediaRecorder){alertBox("Trình duyệt này không hỗ trợ ghi âm. Hãy dùng Chrome, Edge, Firefox hoặc Safari bản mới.");return}
+  starting=true;drawAll();let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  catch(e){starting=false;drawAll();alertBox("Không truy cập được micro. Hãy bấm biểu tượng ổ khóa cạnh địa chỉ trang, cho phép Micro rồi thử lại.");return}
+  const mime=mimePick();let mr;
+  try{mr=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000})}catch(e){mr=new MediaRecorder(stream)}
+  const chunks=[],t0=Date.now();
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  mr.onstop=()=>{clearInterval(rec&&rec.tm);stream.getTracks().forEach(t=>t.stop());
+    const type=mr.mimeType||mime||"audio/webm",blob=new Blob(chunks,{type});
+    if(blob.size>0){if(recs[i])URL.revokeObjectURL(recs[i].url);recs[i]={blob,url:URL.createObjectURL(blob),dur:Math.round((Date.now()-t0)/1000),mime:type}}
+    rec=null;drawAll()};
+  starting=false;
+  rec={i,mr,tm:setInterval(()=>{const sec=Math.round((Date.now()-t0)/1000),el=$("rt"+i);if(el)el.textContent="● "+fmtS(sec)+" / "+fmtS(maxSec[i]);if(sec>=maxSec[i])stopRec()},500)};
+  mr.start();drawAll();
+}
+function stopRec(){if(rec&&rec.mr.state!=="inactive")rec.mr.stop()}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-rec]"),b=e.target.closest("[data-stop]");if(a)startRec(+a.dataset.rec);if(b)stopRec()});
+window.addEventListener("beforeunload",e=>{if(Object.keys(recs).length&&!st.done){e.preventDefault();e.returnValue=""}});
+const b64=bl=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(",")[1]);f.onerror=rej;f.readAsDataURL(bl)});
+const audioPayload=()=>Promise.all(Object.keys(recs).sort().map(async i=>({name:audName(i),mime:recs[i].mime.split(";")[0],data:await b64(recs[i].blob)})));
+const recSummary=()=>{const k=Object.keys(recs).sort();return k.length?`đã ghi âm ${k.length}/6 câu (${k.map(i=>"S"+(+i+1)).join(", ")}) – file âm thanh đính kèm mail; giáo viên nghe và chấm (thang 12, đạt ≥ 8)`:"không ghi âm câu nào (giáo viên phỏng vấn trực tiếp)"};
+const audioLinks=()=>{$("audioLinks").innerHTML=Object.keys(recs).sort().map(i=>`<a class="btn ghost" href="${recs[i].url}" download="${audName(i)}">Tải ghi âm S${+i+1}</a>`).join("")};
+drawAll();
+
 /* ---------- navigation & timers ---------- */
 let tick=null,lastT=Date.now();
 function go(i){
+  stopRec();
   st.sec=Math.max(0,Math.min(3,i));save();
   document.querySelectorAll(".sec").forEach((s,k)=>s.classList.toggle("on",k===st.sec));
   document.querySelectorAll(".tab").forEach((t,k)=>t.setAttribute("aria-selected",k===st.sec));
@@ -353,7 +400,7 @@ function grade(){
 function report(g){
   const line="—".repeat(34),mins=s=>Math.round(s/60)+" phút";
   let t=`KẾT QUẢ KIỂM TRA XẾP LỚP HSK 1–6\n${line}\nHọ tên: ${st.name}\nLiên hệ: ${st.contact||"(không ghi)"}\nNộp lúc: ${new Date().toLocaleString("vi-VN")}\nThời gian: Nghe ${mins(st.secTime[0])} · Đọc ${mins(st.secTime[1])} · Viết ${mins(st.secTime[2])}\n\n`;
-  t+=`TÓM TẮT\nNghe: HSK ${g.Ll||"0 (chưa đạt HSK1)"}   (số câu đúng/cấp: ${g.Lc.join(" · ")})\nĐọc:  HSK ${g.Rl||"0 (chưa đạt HSK1)"}   (số câu đúng/cấp: ${g.Rc.join(" · ")})\nViết: W1 ${g.w1}/3 (${g.w1>=2?"ĐẠT":"chưa đạt"}) · W2 ${g.w2?"ĐÚNG":"SAI"} · W3–W6 chờ giáo viên chấm (thang 12, đạt ≥ 8)\nNói:  phỏng vấn trực tiếp\n\n`;
+  t+=`TÓM TẮT\nNghe: HSK ${g.Ll||"0 (chưa đạt HSK1)"}   (số câu đúng/cấp: ${g.Lc.join(" · ")})\nĐọc:  HSK ${g.Rl||"0 (chưa đạt HSK1)"}   (số câu đúng/cấp: ${g.Rc.join(" · ")})\nViết: W1 ${g.w1}/3 (${g.w1>=2?"ĐẠT":"chưa đạt"}) · W2 ${g.w2?"ĐÚNG":"SAI"} · W3–W6 chờ giáo viên chấm (thang 12, đạt ≥ 8)\nNói:  ${recSummary()}\n\n`;
   t+=`PHẦN 1 – NGHE\n`;L.forEach((x,i)=>{const a=st.ans["L"+i];t+=`${i+1}. [HSK${x.lv}] ${x.q}  Chọn: ${a===undefined?"(bỏ trống)":AB[a]+". "+x.o[a]}  →  ${a===x.a?"ĐÚNG":"SAI (đáp án "+AB[x.a]+")"}  · nghe ${st.plays[i]||0} lần\n`});
   t+=`\nPHẦN 2 – ĐỌC\n`;R.forEach((x,i)=>{let a,ok,key;
     if(x.t==="order"){a=st.order.length?st.order.map(j=>CIR[j]).join("")+" ("+st.order.map(j=>x.tiles[j]).join("")+")":"(bỏ trống)";ok=st.order.map(j=>CIR[j]).join("")===x.a;key=x.a+" (请你把门关上)"}
@@ -371,8 +418,8 @@ function report(g){
 
 /* ---------- submit ---------- */
 function unanswered(){let n=0;L.forEach((_,i)=>{if(st.ans["L"+i]===undefined)n++});R.forEach((x,i)=>{if(x.t==="order"?!st.order.length:st.ans["R"+i]===undefined)n++});return n}
-$("submitBtn").onclick=()=>{const n=unanswered();$("cfT").textContent="Nộp bài?";$("cfYes").style.display="";$("cfNo").textContent="Làm tiếp";
-  $("cfMsg").textContent=n?`Bạn còn ${n} câu Nghe/Đọc để trống. Câu không làm được có thể để trống. Sau khi nộp sẽ không sửa được nữa.`:"Sau khi nộp sẽ không sửa được nữa.";$("confirm").classList.add("on")};
+$("submitBtn").onclick=()=>{stopRec();const n=unanswered();$("cfT").textContent="Nộp bài?";$("cfYes").style.display="";$("cfNo").textContent="Làm tiếp";
+  $("cfMsg").textContent=n?`Bạn còn ${n} câu Nghe/Đọc để trống. Câu không làm được có thể để trống. Sau khi nộp sẽ không sửa được nữa.`:"Sau khi nộp sẽ không sửa được nữa.";setTimeout(()=>{$("cfMsg").textContent+=` Phần Nói: đã ghi âm ${Object.keys(recs).length}/6 câu.`},400);$("confirm").classList.add("on")};
 $("cfNo").onclick=()=>$("confirm").classList.remove("on");
 let REPORT="",G=null;
 $("cfYes").onclick=()=>{$("confirm").classList.remove("on");clearInterval(tick);window.speechSynthesis&&speechSynthesis.cancel();
@@ -382,7 +429,7 @@ function showResult(){
   $("test").style.display="none";$("result").style.display="block";
   $("rWho").textContent=`${st.name} · ${new Date().toLocaleString("vi-VN")}`;
   const v=n=>n?"HSK "+n:"—";
-  $("rBig").innerHTML=`<div><b>${v(G.Ll)}</b><span>Nghe</span></div><div><b>${v(G.Rl)}</b><span>Đọc</span></div><div><b style="font-size:20px">Chờ chấm</b><span>Viết</span></div><div><b style="font-size:20px">Trực tiếp</b><span>Nói</span></div>`;
+  $("rBig").innerHTML=`<div><b>${v(G.Ll)}</b><span>Nghe</span></div><div><b>${v(G.Rl)}</b><span>Đọc</span></div><div><b style="font-size:20px">Chờ chấm</b><span>Viết</span></div><div><b style="font-size:20px">${Object.keys(recs).length}/6 câu</b><span>Nói (đã ghi âm)</span></div>`;
   const row=(n,c)=>`<tr><td>${n}</td>${c.map(x=>`<td class="${x>=2?"pass":"fail"}">${x}/3</td>`).join("")}</tr>`;
   $("rTable").innerHTML=row("Nghe",G.Lc)+row("Đọc",G.Rc)+`<tr><td>Viết</td><td class="${G.w1>=2?"pass":"fail"}">${G.w1}/3</td><td class="${G.w2?"pass":"fail"}">${G.w2?"Đạt":"Chưa"}</td><td colspan="4" class="fail">GV chấm</td></tr>`;
   window.scrollTo({top:0});
@@ -392,17 +439,18 @@ async function send(){
   const subject=`[HSK xếp lớp] ${st.name} – Nghe ${G.Ll} · Đọc ${G.Rl}`;
   try{
     let r;
-    if(GAS_URL){r=await fetch(GAS_URL,{method:"POST",body:JSON.stringify({subject,name:st.name,contact:st.contact,message:REPORT})})}
+    if(GAS_URL){r=await fetch(GAS_URL,{method:"POST",body:JSON.stringify({subject,name:st.name,contact:st.contact,message:REPORT,audio:await audioPayload()})})}
     else if(WEB3FORMS_KEY){r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:WEB3FORMS_KEY,subject,from_name:"Bài kiểm tra HSK",name:st.name,contact:st.contact,message:REPORT})})}
     else{if(/YOUR_EMAIL/.test(TEACHER_EMAIL))throw new Error("cfg");
       r=await fetch("https://formsubmit.co/ajax/"+encodeURIComponent(TEACHER_EMAIL),{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:subject,_template:"box",_captcha:"false","Họ tên":st.name,"Liên hệ":st.contact,"Bài làm":REPORT})})}
     const j=await r.json().catch(()=>({}));
     if(!r.ok||j.success===false||j.success==="false")throw new Error(j.message||r.status);
+    if(GAS_URL&&Object.keys(recs).length&&j.attached!==Object.keys(recs).length)throw new Error("noaudio");
     st_.className="status ok";st_.textContent="✓ Đã gửi bài làm và kết quả cho giáo viên. Bạn có thể đóng trang này.";
     try{localStorage.removeItem(KEY)}catch(e){}
   }catch(e){
-    st_.className="status bad";st_.textContent="Chưa gửi được bài tự động"+(e.message==="cfg"?" (trang chưa được cấu hình email nhận bài).":". Vui lòng kiểm tra mạng và thử lại.");
-    $("fbMail").textContent=TEACHER_EMAIL;$("dump").textContent=REPORT;$("fallback").style.display="block";
+    st_.className="status bad";st_.textContent=e.message==="noaudio"?"Đã gửi kết quả nhưng file ghi âm chưa đính kèm được vào mail. Hãy tải các file ghi âm bên dưới và gửi thêm cho giáo viên.":"Chưa gửi được bài tự động"+(e.message==="cfg"?" (trang chưa được cấu hình email nhận bài).":". Vui lòng kiểm tra mạng và thử lại.");
+    $("fbMail").textContent=TEACHER_EMAIL;$("dump").textContent=REPORT;audioLinks();$("fallback").style.display="block";
   }
 }
 $("retryBtn").onclick=send;
